@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -90,6 +90,16 @@ namespace ZuAnBot_Wpf.ViewModels
             set { SetProperty(ref _NeedUpdate, value); }
         }
 
+        private int _Interval;
+        /// <summary>
+        /// 发送间隔
+        /// </summary>
+        public int Interval
+        {
+            get { return _Interval; }
+            set { SetProperty(ref _Interval, value); }
+        }
+
         #endregion 绑定属性
 
         public MainWindowViewModel(IDialogService dialogService)
@@ -146,6 +156,17 @@ namespace ZuAnBot_Wpf.ViewModels
                 }
 
                 Library = JsonHelper.DeserializeWordsLibrary();//反序列化本地词库
+
+                // Load interval setting from configuration file
+                var configFilePath = LocalConfigHelper.GetPath("config.json");
+                if (File.Exists(configFilePath))
+                {
+                    var config = JsonHelper.DeserializeStream<Dictionary<string, int>>(File.OpenRead(configFilePath));
+                    if (config.ContainsKey("Interval"))
+                    {
+                        Interval = config["Interval"];
+                    }
+                }
             }
             catch (Exception e)
             {
@@ -189,6 +210,11 @@ namespace ZuAnBot_Wpf.ViewModels
                 if (r.Result == ButtonResult.OK)
                 {
                     JsonHelper.SerializeWordsLibrary(Library);
+
+                    // Save interval setting to configuration file
+                    var configFilePath = LocalConfigHelper.GetPath("config.json");
+                    var config = new Dictionary<string, int> { { "Interval", Interval } };
+                    File.WriteAllText(configFilePath, JsonConvert.SerializeObject(config));
                 }
                 else
                 {
@@ -315,18 +341,18 @@ namespace ZuAnBot_Wpf.ViewModels
                     foreach (var item in word)
                     {
                         builder = builder.
-                            Click(WindowsInput.Events.KeyCode.Enter).Wait(100).
-                            Click(allPre + item).Wait(100).
-                            Click(WindowsInput.Events.KeyCode.Enter).Wait(100);
+                            Click(WindowsInput.Events.KeyCode.Enter).Wait(Interval).
+                            Click(allPre + item).Wait(Interval).
+                            Click(WindowsInput.Events.KeyCode.Enter).Wait(Interval);
 
                     }
                 }
                 else
                 {
                     builder = builder.
-                        Click(WindowsInput.Events.KeyCode.Enter).Wait(100).
-                        Click(allPre + word).Wait(100).
-                        Click(WindowsInput.Events.KeyCode.Enter).Wait(100);
+                        Click(WindowsInput.Events.KeyCode.Enter).Wait(Interval).
+                        Click(allPre + word).Wait(Interval).
+                        Click(WindowsInput.Events.KeyCode.Enter).Wait(Interval);
                 }
                 builder.Invoke();
             }
